@@ -75,15 +75,18 @@ class TinySecretApp:
 
 def create_app(*, secrets_dir: str, ui_password: str, mcp_token: str,
                puid: int | None = None, pgid: int | None = None,
-               public_url: str = "", cookie_secure: bool = False) -> TinySecretApp:
+               public_url: str = "", cookie_secure: bool = False,
+               host_secrets_dir: str = "") -> TinySecretApp:
     if not ui_password:
         raise ValueError("UI_PASSWORD is required.")
     if len(mcp_token) < 16:
         raise ValueError("MCP_TOKEN is required and must be at least 16 characters.")
+    if host_secrets_dir and (not host_secrets_dir.startswith("/") or not host_secrets_dir.isprintable()):
+        raise ValueError("HOST_SECRETS_DIR must be an absolute path, such as /mnt/pool/secrets.")
     store = SecretStore(secrets_dir, puid=puid, pgid=pgid)
     web = WebUI(store, ui_password, cookie_secure=cookie_secure)
     web_app = Starlette(routes=web.routes(STATIC_DIR))
-    mcp = build_mcp(store, public_url)
+    mcp = build_mcp(store, public_url, host_secrets_dir.rstrip("/"))
     # Stateless + JSON: no server-side MCP sessions to lose on restart.
     # DNS-rebinding checks are off because every /mcp request needs the Bearer token anyway.
     mcp_app = mcp.streamable_http_app(streamable_http_path="/mcp", stateless_http=True,
@@ -111,6 +114,7 @@ def app_from_env() -> TinySecretApp:
             pgid=_int_env("PGID"),
             public_url=os.environ.get("PUBLIC_URL", "").rstrip("/"),
             cookie_secure=os.environ.get("COOKIE_SECURE", "").lower() in {"1", "true", "yes"},
+            host_secrets_dir=os.environ.get("HOST_SECRETS_DIR", "").strip(),
         )
     except ValueError as e:
         log.error("%s", e)

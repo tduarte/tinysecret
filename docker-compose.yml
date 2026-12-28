@@ -14,6 +14,7 @@ services:
       PUID: "568"
       PGID: "568"
       PUBLIC_URL: "http://truenas.local:8790"   # optional: shown to your assistant in request_secret replies
+      HOST_SECRETS_DIR: "/mnt/SSDs/Applications/secrets"   # optional: same folder as the left side of the volume below
     volumes:
       - /mnt/SSDs/Applications/secrets:/secrets
     read_only: true
