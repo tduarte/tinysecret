@@ -100,3 +100,11 @@ def test_ignores_junk_files(store):
     (store.dir / ".tmp-abc").write_text("x")
     store.set_value("OK", "v")
     assert [e.name for e in store.list()] == ["OK"]
+
+
+def test_repeat_request_keeps_note_and_requester(store):
+    store.request("K", "find it in the dashboard", "app-a")
+    e, changed = store.request("K")
+    assert changed and (e.note, e.requested_by) == ("find it in the dashboard", "app-a")
+    e, _ = store.request("K", "better note", "app-b")
+    assert (e.note, e.requested_by) == ("better note", "app-b")

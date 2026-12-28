@@ -45,6 +45,7 @@ services:
       PUID: "568"
       PGID: "568"
       PUBLIC_URL: "http://truenas.local:8790"   # optional
+      HOST_SECRETS_DIR: "/mnt/SSDs/Applications/secrets"   # optional, same folder as below
     volumes:
       - /mnt/SSDs/Applications/secrets:/secrets
     read_only: true
@@ -91,6 +92,7 @@ If you generate the token inline like this, read it back with `docker inspect ti
 | `MCP_TOKEN` | yes (16+ chars) | Bearer token for `/mcp`. |
 | `PUID` / `PGID` | no | Owner of secret files. Keep equal to the compose `user:`. |
 | `PUBLIC_URL` | no | The address of this page. The assistant passes it on when it asks you for a secret. |
+| `HOST_SECRETS_DIR` | no | The secrets folder's path on the host (left side of the volume). Lets the assistant see where the files are and get a Compose snippet for them. |
 | `COOKIE_SECURE` | no | Set `true` only if you serve it over HTTPS. |
 | `PORT` | no | Default `8790`. |
 
@@ -120,8 +122,10 @@ Tools:
 | Tool | What it does |
 |---|---|
 | `list_secrets` | Names, `set`/`waiting`, note, requested_by. No values. |
-| `check_secret(name)` | `set`, `waiting` or `missing` for one name. |
-| `request_secret(name, note, requested_by)` | Adds a "waiting" entry for you to fill. Never touches a value that is already set. |
+| `check_secret(name)` | `set`, `waiting` or `missing` for one name, plus its path and a Compose snippet. |
+| `request_secret(name, note, requested_by)` | Adds a "waiting" entry for you to fill, and returns the path and Compose snippet. Never touches a value that is already set. |
+
+With `HOST_SECRETS_DIR` set, the Compose snippet mounts only the one file the app needs, read-only, and adds the group that can read it. The assistant wires up the secret without seeing its value. Without it, `host_path` and `compose` are null.
 
 The server tells the assistant never to ask you to paste a secret into chat, and to use `request_secret` instead.
 
