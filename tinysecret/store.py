@@ -217,6 +217,7 @@ class SecretStore:
     def request(self, name: str, note: str = "", requested_by: str = "") -> tuple[Entry, bool]:
         """Create or refresh a 'waiting' entry. Never touches a set value.
 
+        A blank note or requested_by keeps what an earlier request stored.
         Returns (entry, changed).
         """
         self._path(name)
@@ -227,8 +228,10 @@ class SecretStore:
             if self.is_set(name):
                 return self._entry(name, meta.get(name) or {}), False
             m = meta.setdefault(name, {})
-            m["note"] = note
-            m["requested_by"] = requested_by
+            if note:
+                m["note"] = note
+            if requested_by:
+                m["requested_by"] = requested_by
             m["requested_at"] = time.time()
             self._save_meta(meta)
             entry = self._entry(name, m)
